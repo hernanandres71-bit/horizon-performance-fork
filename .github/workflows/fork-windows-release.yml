@@ -1,0 +1,81 @@
+name: Fork Windows client
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "fork-client-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows x64 client
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: rust
+        run: echo "version=$(cat tools/ci/rust-version)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable, 2026-11
+        with:
+          toolchain: ${{ steps.rust.outputs.version }}
+      - name: Build Horizon client
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --locked --release -p horizon-game --bin horizon-client
+      - name: Prepare release files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $client = Join-Path $PWD 'target\release\horizon-client.exe'
+          if (-not (Test-Path $client -PathType Leaf)) {
+            throw "Build did not produce $client"
+          }
+
+          $help = (& $client --help 2>&1) -join "`n"
+          if ($LASTEXITCODE -ne 0 -or $help -notmatch '--resources') {
+            throw 'The Horizon client smoke check failed.'
+          }
+
+          New-Item -ItemType Directory -Force -Path 'dist' | Out-Null
+          Copy-Item $client 'dist\horizon-client.exe'
+          $hash = (Get-FileHash 'dist\horizon-client.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path 'dist\SHA256SUMS' -Value "$hash  horizon-client.exe" -Encoding ascii
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: horizon-windows-x64
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish prerelease
+    if: startsWith(github.ref, 'refs/tags/fork-client-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: horizon-windows-x64
+          path: dist
+      - name: Create GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            dist/horizon-client.exe \
+            dist/SHA256SUMS \
+            --verify-tag \
+            --prerelease \
+            --title "$TAG" \
+            --notes "Windows x64 Horizon client build from this fork. No Minecraft game assets are included."
