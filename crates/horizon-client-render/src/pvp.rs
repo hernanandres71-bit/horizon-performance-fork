@@ -639,19 +639,19 @@ impl Default for Hud {
             effects_corner: Corner::TopRight,
             held: false,
             held_corner: Corner::BottomRight,
-            ping: false,
+            ping: true,
             ping_corner: Corner::TopLeft,
-            coords: false,
+            coords: true,
             coords_corner: Corner::TopLeft,
             server: false,
             server_corner: Corner::TopLeft,
             combo: false,
             combo_corner: Corner::TopLeft,
-            fps: false,
+            fps: true,
             fps_corner: Corner::TopLeft,
-            cps: false,
+            cps: true,
             cps_corner: Corner::TopLeft,
-            keys: false,
+            keys: true,
             keys_corner: Corner::BottomLeft,
             clock: false,
             clock_corner: Corner::TopRight,
@@ -1512,6 +1512,18 @@ impl Opt {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zlauncher_pvp_hud_is_on_by_default() {
+        let hud = Hud::default();
+
+        assert!(hud.fps);
+        assert!(hud.coords);
+        assert!(hud.ping);
+        assert!(hud.cps);
+        assert!(hud.keys);
+        assert!(hud.any());
+    }
 
     /// The mask drawn as rows of `#` and `.` over `-r..=r`.
     fn picture(m: &Mask, r: i32) -> Vec<String> {
