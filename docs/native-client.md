@@ -150,9 +150,10 @@ or in your regular Horizon profile. Each invocation starts with a fresh director
 ### Windows builds from this fork
 
 The `Fork Windows client` GitHub Actions workflow can be run manually to build a Windows x64
-client artifact. To publish a prerelease, push a tag matching `fork-client-v*`, for example
-`fork-client-v0.1.0`. The release contains `horizon-client.exe` and its SHA-256 checksum;
-it does not include Minecraft assets or account credentials.
+client artifact and publishes the build automatically from pushes to `main`. To publish a named
+prerelease, push a tag matching `fork-client-v*`, for example `fork-client-v0.1.0`. Every release
+contains `horizon-client.exe` and its SHA-256 checksum; it does not include Minecraft assets or
+account credentials. zLauncher can download and verify the newest release before importing it.
 
 `HORIZON_OCCLUSION_PROFILE=1` enables detailed entity-occlusion phase and bounds-scan timings
 in `horizon-ctl stats` and `bench`. The normal benchmark keeps these CPU-clock reads disabled;
