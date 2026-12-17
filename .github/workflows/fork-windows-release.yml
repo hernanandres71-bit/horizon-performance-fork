@@ -3,6 +3,8 @@ name: Fork Windows client
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - "fork-client-v*"
 
